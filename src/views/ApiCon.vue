@@ -1,6 +1,16 @@
 <template>
   <div>
     <h1>API CONNECT</h1>
+    <!-- js-ex ต้อง login เอา token ก่อน -->
+    <v-card v-if="!token" max-width="400">
+      <v-card-text>
+        <v-text-field name="email" label="email" id="email" v-model="email"></v-text-field>
+        <v-text-field name="password" label="password" id="password" type="password" v-model="password"></v-text-field>
+      </v-card-text>
+      <v-card-actions>
+        <v-btn color="primary" @click="login()">login</v-btn>
+      </v-card-actions>
+    </v-card>
     <v-btn color="success" @click="newItem()">newItem</v-btn>
     <v-row>
       <v-col cols="3"  v-for="(item, index) in apidata" :key="index">
@@ -8,7 +18,7 @@
     <v-card width="350">
       <v-img src="https://www.thmeow.com/wp-content/uploads/2023/04/340337469_943703920416756_3638615782888507973_n-1300x975-600x450.jpg"></v-img>
       <v-card-title primary-title>
-        {{item.name}} {{item.address}}
+        {{item.name}} {{item.price}}
       </v-card-title>
       <v-card-actions>
             <v-btn color="success" @click="editItem(item)">edit</v-btn>
@@ -39,10 +49,10 @@
             </v-col>
             <v-col cols="6">
               <v-text-field
-                name="address"
-                label="address"
-                id="address"
-                v-model="postdata.address"
+                name="price"
+                label="price"
+                id="price"
+                v-model="postdata.price"
               ></v-text-field>
             </v-col>
           </v-row>
@@ -65,20 +75,17 @@ export default {
     apidata:[],
     id:'',
     postdata:{ // ชุดที่เอาไว้ส่งข้อมูล
-      username:'',
-      password:'',
       name: '',
-      address:'',
-      moneypag:1234
+      price:''
     },
     postdefault:{ //ชุดที่เอาไว้เคลียข้อมูล
-      username:'',
-      password:'',
       name: '',
-      address:'',
-      moneypag:1234
+      price:''
     },
-    dialogedit:false
+    dialogedit:false,
+    email:'',
+    password:'',
+    token: localStorage.getItem('token')
   }
  },
  computed :{
@@ -87,9 +94,21 @@ export default {
   }
  },
  created() {
-  this.getData()
+  if(this.token) this.getData()
  },
  methods: {
+  async login (){
+    try {
+      const {data} = await this.axios.post('http://localhost:3000/api/v1/login', {email: this.email, password: this.password})
+      console.log(data);
+      this.token = data.data.token
+      localStorage.setItem('token', this.token)
+      this.getData()
+    } catch (error) {
+      console.log(error)
+      alert('error')
+    }
+  },
   newItem() {
     this.id = ''
     this.postdata = {...this.postdefault}
@@ -111,18 +130,18 @@ export default {
     }else this.savePostdata()
   },
   getData() {
-    this.axios.get('http://localhost:3000/users/detail',{
+    this.axios.get('http://localhost:3000/api/v1/products',{
       headers:{
-        Authorization: `Bearer $token`
+        Authorization: `Bearer ${this.token}`
       }
     }).then((respone) =>{
       console.log(respone.data)
-      this.apidata = respone.data
+      this.apidata = respone.data.data
     })
   },
  async savePostdata (){
     try {
-      const {data} = await this.axios.post('http://localhost:3000/users/register', this.postdata)
+      const {data} = await this.axios.post('http://localhost:3000/api/v1/products', this.postdata, {headers:{Authorization: `Bearer ${this.token}`}})
       console.log(data);
       alert('save complete')
       this.getData()
@@ -134,7 +153,7 @@ export default {
   },
   async savePutdata (){
     try {
-      const {data} = await this.axios.put('http://localhost:3000/users/'+this.id, this.postdata)
+      const {data} = await this.axios.put('http://localhost:3000/api/v1/products/'+this.id, this.postdata, {headers:{Authorization: `Bearer ${this.token}`}})
       console.log(data);
       alert('update complete')
       this.getData()
@@ -147,7 +166,7 @@ export default {
  async deleteItem (item){
   if(confirm('Delete '+item.name))
     try {
-      const {data} = await this.axios.delete('http://localhost:3000/users/'+item._id)
+      const {data} = await this.axios.delete('http://localhost:3000/api/v1/products/'+item._id, {headers:{Authorization: `Bearer ${this.token}`}})
       console.log(data);
       alert('Delete complete')
       this.getData()
