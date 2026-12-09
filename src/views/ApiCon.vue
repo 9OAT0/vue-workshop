@@ -6,7 +6,7 @@
       <v-col cols="3"  v-for="(item, index) in apidata" :key="index">
     <div>
     <v-card width="350">
-      <v-img src="https://cdn.vuetifyjs.com/images/cards/docks.jpg"></v-img>
+      <v-img src="https://www.thmeow.com/wp-content/uploads/2023/04/340337469_943703920416756_3638615782888507973_n-1300x975-600x450.jpg"></v-img>
       <v-card-title primary-title>
         {{item.name}} {{item.address}}
       </v-card-title>
@@ -67,12 +67,14 @@ export default {
     postdata:{ // ชุดที่เอาไว้ส่งข้อมูล
       username:'',
       password:'',
+      name: '',
       address:'',
       moneypag:1234
     },
     postdefault:{ //ชุดที่เอาไว้เคลียข้อมูล
       username:'',
       password:'',
+      name: '',
       address:'',
       moneypag:1234
     },
@@ -143,7 +145,7 @@ export default {
     }
   },
  async deleteItem (item){
-  if(confirm('Delete')){
+  if(confirm('Delete '+item.name))
     try {
       const {data} = await this.axios.delete('http://localhost:3000/users/'+item._id)
       console.log(data);
@@ -154,7 +156,6 @@ export default {
       console.log(error)
       alert('error')
     }
-  }
   },
  }
 }
