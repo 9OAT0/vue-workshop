@@ -17,7 +17,9 @@
       <v-spacer></v-spacer>
 
       <!-- ชื่อที่เก็บไว้ใน Local Storage (ตั้งค่าได้ที่หน้า Login) -->
-      <span v-if="User">User: {{ User }}</span>
+      <span v-if="User" class="mr-4">User: {{ User }}</span>
+      <!-- ชื่อที่เก็บไว้ใน Cookie (หมดอายุเองใน 60 วินาที) -->
+      <span v-if="User1">Cookie: {{ User1 }}</span>
     </v-app-bar>
 
     <v-main>
@@ -30,12 +32,14 @@
 export default {
   data() {
     return {
-      User: ''
+      User: '',
+      User1: ''
     }
   },
-  // created ทำงานครั้งเดียวตอนสร้าง component -> อ่านค่าจาก Local Storage มาแสดง
+  // created ทำงานครั้งเดียวตอนสร้าง component -> อ่านค่าจาก Local Storage และ Cookie มาแสดง
   created() {
     this.User = localStorage.getItem('User')
+    this.User1 = this.$cookies.get('User')
   }
 }
 </script>
