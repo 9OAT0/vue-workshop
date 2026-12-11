@@ -13,6 +13,7 @@
       <v-btn text to="/login">Login</v-btn>
       <v-btn text to="/apicon">API</v-btn>
       <v-btn text to="/about">About</v-btn>
+      <v-btn text to="/grade">Grade</v-btn>
 
       <v-spacer></v-spacer>
 
