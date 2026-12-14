@@ -25,6 +25,22 @@ const routes = [
         name: 'apicon',
         component: () => import('../views/ApiCon.vue')
       },
+      // Workshop Front-end: ร้านค้า
+      {
+        path: 'shop',
+        name: 'shop',
+        component: () => import('../views/Shop.vue')
+      },
+      {
+        path: 'cart',
+        name: 'cart',
+        component: () => import('../views/Cart.vue')
+      },
+      {
+        path: 'manage',
+        name: 'manage',
+        component: () => import('../views/Manage.vue')
+      },
       {
         path: 'about',
         name: 'about',
