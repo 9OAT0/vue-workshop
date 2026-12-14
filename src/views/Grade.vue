@@ -42,9 +42,8 @@ export default {
       }
 
       // TODO 2: ถ้าน้อยกว่า 0 หรือมากกว่า 100 -> ใส่ข้อความใน this.error แล้ว return
-      if (this.score < 0) {
-        // alert("value must be more than 0")
-        return this.error("value must be more than 0")
+      if (this.score < 0 || this.score > 100) {
+        return this.error = 'value must be 0 - 100'
       }
 
       // TODO 3: ใช้ if / else if ใส่เกรดใน this.grade
