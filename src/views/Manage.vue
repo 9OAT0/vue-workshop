@@ -1,17 +1,17 @@
 <template>
   <v-container>
-    <h1>จัดการสินค้าและ Order</h1>
+    <h1>จัดการสินค้าและออเดอร์</h1>
 
     <!-- ยังไม่มี token ให้ login ก่อน -->
     <shop-login v-if="!token" />
 
     <div v-if="token">
       <v-btn color="primary" class="mr-2" @click="showProduct()">สินค้า</v-btn>
-      <v-btn color="primary" @click="showOrder()">Order</v-btn>
+      <v-btn color="primary" @click="showOrder()">ออเดอร์</v-btn>
 
       <!-- จัดการสินค้า -->
       <div v-if="page === 'product'" class="mt-4">
-        <v-btn color="success" @click="newItem()">newItem</v-btn>
+        <v-btn color="success" @click="newItem()">เพิ่มสินค้า</v-btn>
         <v-row class="mt-2">
           <v-col cols="12" sm="6" md="3" v-for="item in apidata" :key="item._id">
             <v-card>
@@ -19,12 +19,12 @@
               <v-card-title>{{ item.name }}</v-card-title>
               <v-card-text>
                 <div>ราคา {{ item.price }} บาท</div>
-                <div>stock {{ item.stock }} ชิ้น</div>
+                <div>เหลือ {{ item.stock }} ชิ้น</div>
                 <div>{{ item.description }}</div>
               </v-card-text>
               <v-card-actions>
-                <v-btn color="success" @click="editItem(item)">edit</v-btn>
-                <v-btn color="error" @click="deleteItem(item)">delete</v-btn>
+                <v-btn color="success" @click="editItem(item)">แก้ไข</v-btn>
+                <v-btn color="error" @click="deleteItem(item)">ลบ</v-btn>
               </v-card-actions>
             </v-card>
           </v-col>
@@ -33,7 +33,7 @@
 
       <!-- รายการ Order -->
       <div v-if="page === 'order'" class="mt-4">
-        <p v-if="orders.length === 0">ยังไม่มี order</p>
+        <p v-if="orders.length === 0">ยังไม่มีออเดอร์</p>
         <v-card v-for="item in orders" :key="item._id" class="mb-4">
           <!-- สินค้าที่ถูกลบไปแล้ว product จะเป็น null ถ้าไม่เช็คก่อนหน้าจะพัง -->
           <v-card-title v-if="item.product">{{ item.product.name }}</v-card-title>
@@ -50,17 +50,17 @@
     <!-- ฟอร์มเดียวใช้ทั้งเพิ่มและแก้ ดูจาก id ว่าตอนนี้ทำอันไหนอยู่ -->
     <v-dialog v-model="dialogedit" max-width="500px">
       <v-card>
-        <v-card-title>{{ id === '' ? 'NewItem' : 'EditItem' }}</v-card-title>
+        <v-card-title>{{ id === '' ? 'เพิ่มสินค้า' : 'แก้ไขสินค้า' }}</v-card-title>
         <v-card-text>
-          <v-text-field v-model="postdata.name" label="name"></v-text-field>
-          <v-text-field v-model="postdata.price" label="price"></v-text-field>
-          <v-text-field v-model="postdata.stock" label="stock"></v-text-field>
-          <v-text-field v-model="postdata.description" label="description"></v-text-field>
+          <v-text-field v-model="postdata.name" label="ชื่อสินค้า"></v-text-field>
+          <v-text-field v-model="postdata.price" label="ราคา (บาท)"></v-text-field>
+          <v-text-field v-model="postdata.stock" label="จำนวน (ชิ้น)"></v-text-field>
+          <v-text-field v-model="postdata.description" label="รายละเอียด"></v-text-field>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn color="error" text @click="dialogedit = false">cancel</v-btn>
-          <v-btn color="info" text @click="saveSelect()">save</v-btn>
+          <v-btn color="error" text @click="dialogedit = false">ยกเลิก</v-btn>
+          <v-btn color="info" text @click="saveSelect()">บันทึก</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -127,16 +127,16 @@ export default {
     saveSelect() {
       const { name, price, stock } = this.postdata
       if (name === '' || price === '' || stock === '') {
-        alert('กรุณากรอก name, price, stock')
+        alert('กรุณากรอกชื่อสินค้า ราคา และจำนวน')
         return
       }
       if (isNaN(price) || price < 0) {
-        alert('price ต้องเป็นตัวเลข และไม่ติดลบ')
+        alert('ราคาต้องเป็นตัวเลข และไม่ติดลบ')
         return
       }
       // Number.isInteger: เช็คว่าเป็นจำนวนเต็ม (ค่าจากช่องกรอกเป็นข้อความ ต้องแปลงด้วย Number ก่อน)
       if (!Number.isInteger(Number(stock)) || stock < 0) {
-        alert('stock ต้องเป็นจำนวนเต็ม และไม่ติดลบ')
+        alert('จำนวนต้องเป็นจำนวนเต็ม และไม่ติดลบ')
         return
       }
 

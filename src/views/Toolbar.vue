@@ -1,6 +1,21 @@
 <template>
   <div>
+    <!-- เมนูด้านข้าง สำหรับจอเล็ก (temporary = เปิดทับหน้า กดข้างนอกแล้วปิดเอง) -->
+    <v-navigation-drawer v-model="drawer" app temporary>
+      <v-list nav>
+        <v-list-item v-for="menu in menus" :key="menu.to" :to="menu.to" exact>
+          <v-list-item-icon>
+            <v-icon>{{ menu.icon }}</v-icon>
+          </v-list-item-icon>
+          <v-list-item-title>{{ menu.title }}</v-list-item-title>
+        </v-list-item>
+      </v-list>
+    </v-navigation-drawer>
+
     <v-app-bar app color="primary" dark>
+      <!-- ปุ่ม ☰ เปิดเมนูด้านข้าง: d-md-none = ซ่อนบนจอกลางขึ้นไป -->
+      <v-app-bar-nav-icon class="d-md-none" @click="drawer = true"></v-app-bar-nav-icon>
+
       <v-img
         alt="Vuetify Logo"
         class="shrink mr-2"
@@ -9,13 +24,10 @@
         width="40"
       />
 
-      <v-btn text to="/">Home</v-btn>
-      <v-btn text to="/login">Login</v-btn>
-      <v-btn text to="/apicon">API</v-btn>
-      <v-btn text to="/about">About</v-btn>
-      <v-btn text to="/grade">Grade</v-btn>
-      <v-btn text to="/shop">Shop</v-btn>
-      <v-btn text to="/manage">Manage</v-btn>
+      <!-- ปุ่มเมนูแถวบน: d-none d-md-flex = ซ่อนบนจอเล็ก โชว์บนจอกลางขึ้นไป -->
+      <div class="d-none d-md-flex">
+        <v-btn v-for="menu in menus" :key="menu.to" text :to="menu.to" exact>{{ menu.title }}</v-btn>
+      </div>
 
       <v-spacer></v-spacer>
 
@@ -46,7 +58,18 @@ export default {
     return {
       User: '',
       User1: '',
-      cartCount: 0
+      cartCount: 0,
+      drawer: false, // true = เปิดเมนูด้านข้าง
+      // ใช้รายการเดียวกันทั้งเมนูแถวบนและเมนูด้านข้าง เพิ่มหน้าใหม่แก้ที่นี่ที่เดียว
+      menus: [
+        { title: 'Home', to: '/', icon: 'mdi-home' },
+        { title: 'Login', to: '/login', icon: 'mdi-login' },
+        { title: 'API', to: '/apicon', icon: 'mdi-api' },
+        { title: 'About', to: '/about', icon: 'mdi-account' },
+        { title: 'Grade', to: '/grade', icon: 'mdi-school' },
+        { title: 'Shop', to: '/shop', icon: 'mdi-store' },
+        { title: 'Manage', to: '/manage', icon: 'mdi-cog' }
+      ]
     }
   },
   // created ทำงานครั้งเดียวตอนสร้าง component -> อ่านค่าจาก Local Storage และ Cookie มาแสดง
