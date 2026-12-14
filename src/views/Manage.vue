@@ -1,66 +1,98 @@
 <template>
   <v-container>
-    <h1>จัดการสินค้าและออเดอร์</h1>
-
     <!-- ยังไม่มี token ให้ login ก่อน -->
     <shop-login v-if="!token" />
 
-    <div v-if="token">
-      <v-btn color="primary" class="mr-2" @click="showProduct()">สินค้า</v-btn>
-      <v-btn color="primary" @click="showOrder()">ออเดอร์</v-btn>
+    <v-card v-if="token">
+      <v-card-title>
+        <v-icon class="mr-2">mdi-store-cog</v-icon>
+        จัดการร้านค้า
+      </v-card-title>
 
-      <!-- จัดการสินค้า -->
-      <div v-if="page === 'product'" class="mt-4">
-        <v-btn color="success" @click="newItem()">เพิ่มสินค้า</v-btn>
-        <v-row class="mt-2">
-          <v-col cols="12" sm="6" md="3" v-for="item in apidata" :key="item._id">
-            <v-card>
-              <v-img v-if="item.image" :src="'http://localhost:3000/images/' + item.image" height="200" contain></v-img>
-              <v-card-title>{{ item.name }}</v-card-title>
-              <v-card-text>
-                <div>ราคา {{ item.price }} บาท</div>
-                <div>เหลือ {{ item.stock }} ชิ้น</div>
-                <div>{{ item.description }}</div>
-              </v-card-text>
-              <v-card-actions>
-                <v-btn color="success" @click="editItem(item)">แก้ไข</v-btn>
-                <v-btn color="error" @click="deleteItem(item)">ลบ</v-btn>
-              </v-card-actions>
-            </v-card>
-          </v-col>
-        </v-row>
+      <!-- แท็บ: กดแล้วเปลี่ยน page และดึงข้อมูลของแท็บนั้น -->
+      <v-tabs>
+        <v-tab @click="showProduct()">สินค้า</v-tab>
+        <v-tab @click="showOrder()">ออเดอร์</v-tab>
+      </v-tabs>
+      <v-divider></v-divider>
+
+      <!-- จัดการสินค้า: แสดงเป็นตาราง -->
+      <div v-if="page === 'product'" class="pa-4">
+        <v-btn color="primary" @click="newItem()">
+          <v-icon left>mdi-plus</v-icon>
+          เพิ่มสินค้า
+        </v-btn>
+        <p v-if="apidata.length === 0" class="grey--text mt-4">ยังไม่มีสินค้า</p>
+
+        <v-simple-table v-else class="mt-2">
+          <thead>
+            <tr>
+              <th>ชื่อสินค้า</th>
+              <th>ราคา</th>
+              <th>คงเหลือ</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in apidata" :key="item._id">
+              <td>{{ item.name }}</td>
+              <td>฿{{ item.price.toLocaleString() }}</td>
+              <!-- ของหมดขึ้นตัวแดง -->
+              <td :class="item.stock < 1 ? 'error--text' : ''">{{ item.stock }}</td>
+              <td class="text-right">
+                <v-btn icon color="primary" @click="editItem(item)"><v-icon>mdi-pencil</v-icon></v-btn>
+                <v-btn icon color="error" @click="deleteItem(item)"><v-icon>mdi-delete</v-icon></v-btn>
+              </td>
+            </tr>
+          </tbody>
+        </v-simple-table>
       </div>
 
-      <!-- รายการ Order -->
-      <div v-if="page === 'order'" class="mt-4">
-        <p v-if="orders.length === 0">ยังไม่มีออเดอร์</p>
-        <v-card v-for="item in orders" :key="item._id" class="mb-4">
-          <!-- สินค้าที่ถูกลบไปแล้ว product จะเป็น null ถ้าไม่เช็คก่อนหน้าจะพัง -->
-          <v-card-title v-if="item.product">{{ item.product.name }}</v-card-title>
-          <v-card-title v-else>(สินค้าถูกลบแล้ว)</v-card-title>
-          <v-card-text>
-            <div>ราคา: {{ item.price }} บาท</div>
-            <div>จำนวน: {{ item.quantity }}</div>
-            <div>รวม: {{ item.total }} บาท</div>
-          </v-card-text>
-        </v-card>
+      <!-- รายการ Order: แสดงเป็นตาราง -->
+      <div v-if="page === 'order'" class="pa-4">
+        <p v-if="orders.length === 0" class="grey--text">ยังไม่มีออเดอร์</p>
+
+        <v-simple-table v-else>
+          <thead>
+            <tr>
+              <th>สินค้า</th>
+              <th>ราคา</th>
+              <th>จำนวน</th>
+              <th>รวม</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in orders" :key="item._id">
+              <!-- สินค้าที่ถูกลบไปแล้ว product จะเป็น null ถ้าไม่เช็คก่อนหน้าจะพัง -->
+              <td v-if="item.product">{{ item.product.name }}</td>
+              <td v-else class="grey--text">(สินค้าถูกลบแล้ว)</td>
+              <td>฿{{ item.price.toLocaleString() }}</td>
+              <td>{{ item.quantity }}</td>
+              <td class="deep-orange--text">฿{{ item.total.toLocaleString() }}</td>
+              <td class="text-right">
+                <v-btn icon color="error" @click="deleteOrder(item)"><v-icon>mdi-delete</v-icon></v-btn>
+              </td>
+            </tr>
+          </tbody>
+        </v-simple-table>
       </div>
-    </div>
+    </v-card>
 
     <!-- ฟอร์มเดียวใช้ทั้งเพิ่มและแก้ ดูจาก id ว่าตอนนี้ทำอันไหนอยู่ -->
     <v-dialog v-model="dialogedit" max-width="500px">
       <v-card>
         <v-card-title>{{ id === '' ? 'เพิ่มสินค้า' : 'แก้ไขสินค้า' }}</v-card-title>
         <v-card-text>
-          <v-text-field v-model="postdata.name" label="ชื่อสินค้า"></v-text-field>
-          <v-text-field v-model="postdata.price" label="ราคา (บาท)"></v-text-field>
-          <v-text-field v-model="postdata.stock" label="จำนวน (ชิ้น)"></v-text-field>
-          <v-text-field v-model="postdata.description" label="รายละเอียด"></v-text-field>
+          <v-text-field v-model="postdata.name" label="ชื่อสินค้า" outlined></v-text-field>
+          <v-text-field v-model="postdata.price" label="ราคา (บาท)" outlined></v-text-field>
+          <v-text-field v-model="postdata.stock" label="จำนวน (ชิ้น)" outlined></v-text-field>
+          <v-textarea v-model="postdata.description" label="รายละเอียด" outlined rows="3"></v-textarea>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn color="error" text @click="dialogedit = false">ยกเลิก</v-btn>
-          <v-btn color="info" text @click="saveSelect()">บันทึก</v-btn>
+          <v-btn text @click="dialogedit = false">ยกเลิก</v-btn>
+          <v-btn color="primary" @click="saveSelect()">บันทึก</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -202,6 +234,19 @@ export default {
           headers: { Authorization: `Bearer ${this.token}` }
         })
         this.getData()
+      } catch (error) {
+        this.showError(error)
+      }
+    },
+
+    // DELETE: ลบ order (API จะคืน stock ให้สินค้าเอง) ถามก่อนลบ
+    async deleteOrder(item) {
+      if (!confirm('ลบออเดอร์นี้ ?')) return
+      try {
+        await this.axios.delete('http://localhost:3000/api/v1/orders/' + item._id, {
+          headers: { Authorization: `Bearer ${this.token}` }
+        })
+        this.getOrder()
       } catch (error) {
         this.showError(error)
       }

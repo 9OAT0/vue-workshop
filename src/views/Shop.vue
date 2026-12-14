@@ -1,57 +1,74 @@
 <template>
   <v-container>
-    <h1>สินค้า</h1>
-
     <!-- ยังไม่มี token ให้ login ก่อน -->
     <shop-login v-if="!token" />
 
-    <!-- โหลดเสร็จแล้วแต่ไม่มีสินค้าเลย (เช็ค loaded ด้วย ไม่งั้นข้อความจะโผล่แวบหนึ่งตอนกำลังโหลด) -->
-    <v-alert v-if="token && loaded && apidata.length === 0" type="info" outlined>
-      ยังไม่มีสินค้า
-    </v-alert>
+    <div v-if="token">
+      <!-- ช่องค้นหา: พิมพ์แล้ว search เปลี่ยน -> filtered (computed) คำนวณใหม่ให้เอง -->
+      <v-text-field
+        v-model="search"
+        placeholder="ค้นหาสินค้า"
+        prepend-inner-icon="mdi-magnify"
+        solo
+        clearable
+        hide-details
+        class="mb-4"
+      ></v-text-field>
 
-    <v-row v-if="token">
-      <!-- v-for: วนแสดงสินค้าทีละชิ้นเป็นการ์ด (มือถือแถวละ 1, จอกลาง 2, จอใหญ่ 4) -->
-      <v-col cols="12" sm="6" md="3" v-for="item in apidata" :key="item._id">
-        <v-card>
-          <!-- API ส่งมาแค่ชื่อไฟล์รูป ต้องต่อ URL ข้างหน้าเอง -->
-          <v-img v-if="item.image" :src="'http://localhost:3000/images/' + item.image" height="200" contain></v-img>
-          <!-- ไม่มีรูป: ใส่ไอคอนแทนในกล่องสูง 200 เท่ากัน การ์ดจะได้สูงเท่ากันทุกใบ -->
-          <div v-else class="d-flex align-center justify-center grey lighten-3" style="height: 200px">
-            <v-icon size="64" color="grey">mdi-image-off</v-icon>
-          </div>
-          <v-card-title>{{ item.name }}</v-card-title>
-          <v-card-text>
-            <div>ราคา {{ item.price }} บาท</div>
-            <!-- มีของ: บอกจำนวนที่เหลือ / ไม่มีของ: ขึ้นตัวแดงว่าหมด -->
-            <div v-if="item.stock > 0">เหลือ {{ item.stock }} ชิ้น</div>
-            <div v-else class="error--text">สินค้าหมด</div>
-          </v-card-text>
-          <v-card-actions>
-            <v-btn text @click="showDetail(item)">รายละเอียด</v-btn>
-            <!-- :disabled = กดไม่ได้เมื่อเงื่อนไขเป็นจริง (ของหมด) -->
-            <v-btn text :disabled="item.stock < 1" @click="addCart(item)">ใส่ตะกร้า</v-btn>
-          </v-card-actions>
-        </v-card>
-      </v-col>
-    </v-row>
+      <!-- โหลดเสร็จแล้วแต่ไม่มีสินค้าที่ตรง (เช็ค loaded ด้วย ไม่งั้นข้อความจะโผล่แวบหนึ่งตอนกำลังโหลด) -->
+      <div v-if="loaded && filtered.length === 0" class="text-center grey--text my-12">
+        <v-icon size="64" color="grey lighten-1">mdi-package-variant</v-icon>
+        <div>ไม่พบสินค้า</div>
+      </div>
 
+      <!-- มือถือแถวละ 2, จอกลาง 3, จอใหญ่ 4 แบบแอปซื้อขาย -->
+      <v-row dense>
+        <v-col cols="6" sm="4" md="3" v-for="item in filtered" :key="item._id">
+          <!-- กดที่การ์ดเพื่อดูรายละเอียด -->
+          <v-card height="100%" @click="showDetail(item)">
+            <v-img v-if="item.image" :src="'http://localhost:3000/images/' + item.image" height="160"></v-img>
+            <!-- ไม่มีรูป: ใส่ไอคอนแทนในกล่องสูงเท่ากัน การ์ดจะได้สูงเท่ากันทุกใบ -->
+            <div v-else class="d-flex align-center justify-center grey lighten-3" style="height: 160px">
+              <v-icon size="48" color="grey">mdi-image-off</v-icon>
+            </div>
+
+            <v-card-text>
+              <div class="text-body-2 black--text">{{ item.name }}</div>
+              <!-- toLocaleString: ใส่ลูกน้ำให้ตัวเลข เช่น 1500 -> 1,500 -->
+              <div class="text-h6 deep-orange--text">฿{{ item.price.toLocaleString() }}</div>
+              <div v-if="item.stock > 0" class="text-caption">เหลือ {{ item.stock }} ชิ้น</div>
+              <div v-else class="text-caption error--text">สินค้าหมด</div>
+            </v-card-text>
+          </v-card>
+        </v-col>
+      </v-row>
+    </div>
+
+    <!-- หน้ารายละเอียดสินค้า -->
     <v-dialog v-model="dialog" max-width="500px">
       <v-card>
         <product-detail :item="detail" />
         <v-card-actions>
+          <v-btn text @click="dialog = false">ปิด</v-btn>
           <v-spacer></v-spacer>
-          <v-btn color="error" text @click="dialog = false">ปิด</v-btn>
+          <!-- ของหมดกดไม่ได้ -->
+          <v-btn color="primary" :disabled="detail.stock < 1" @click="addCart(detail)">
+            <v-icon left>mdi-cart-plus</v-icon>
+            ใส่ตะกร้า
+          </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <!-- แถบแจ้งเตือนเล็กๆ ด้านล่าง แทน alert จะได้ไม่ต้องกดปิด -->
+    <v-snackbar v-model="snackbar" timeout="2000">{{ snackText }}</v-snackbar>
   </v-container>
 </template>
 
 <script>
 import ShopLogin from '../components/ShopLogin.vue'
 import ProductDetail from '../components/ProductDetail.vue'
-import { EventBus } from '@/EventBus.js';
+import { EventBus } from '@/EventBus'
 
 export default {
   components: {
@@ -63,8 +80,18 @@ export default {
       token: this.$cookies.get('token'),
       apidata: [], // สินค้าทั้งหมดจาก API
       loaded: false, // โหลดสินค้าเสร็จแล้วหรือยัง
+      search: '', // คำที่พิมพ์ในช่องค้นหา
       detail: {}, // สินค้าที่กดดูรายละเอียด
-      dialog: false
+      dialog: false,
+      snackbar: false,
+      snackText: ''
+    }
+  },
+  computed: {
+    // สินค้าที่ชื่อมีคำที่ค้นหา (ไม่สนตัวพิมพ์เล็ก/ใหญ่) / ยังไม่ได้พิมพ์ก็แสดงทั้งหมด
+    filtered() {
+      if (!this.search) return this.apidata
+      return this.apidata.filter(item => item.name.toLowerCase().includes(this.search.toLowerCase()))
     }
   },
   created() {
@@ -106,6 +133,11 @@ export default {
       this.detail = item
       this.dialog = true
     },
+    // แสดงแถบแจ้งเตือนด้านล่าง
+    showSnack(text) {
+      this.snackText = text
+      this.snackbar = true
+    },
     addCart(item) {
       // Local Storage เก็บได้แค่ข้อความ ต้องแปลงกลับเป็น array ก่อนใช้ / ยังไม่เคยมีตะกร้าให้เริ่มจาก array ว่าง
       const cart = JSON.parse(localStorage.getItem('cart')) || []
@@ -116,19 +148,20 @@ export default {
       if (found) {
         // มีแล้ว: ห้ามเกิน stock แล้วค่อยบวกจำนวน
         if (found.quantity >= item.stock) {
-          alert('สินค้ามีแค่ ' + item.stock + ' ชิ้น')
+          this.showSnack('สินค้ามีแค่ ' + item.stock + ' ชิ้น')
           return
         }
         found.quantity = found.quantity + 1
       } else {
-        // ยังไม่มี: เพิ่มเข้าไปใหม่ เริ่มที่ 1 ชิ้น
-        cart.push({ _id: item._id, name: item.name, price: item.price, stock: item.stock, quantity: 1 })
+        // ยังไม่มี: เพิ่มเข้าไปใหม่ เริ่มที่ 1 ชิ้น (เก็บรูปไว้ด้วย หน้าตะกร้าจะได้แสดงรูป)
+        cart.push({ _id: item._id, name: item.name, price: item.price, stock: item.stock, image: item.image, quantity: 1 })
       }
 
       // แปลง array เป็นข้อความแล้วเก็บกลับ
       localStorage.setItem('cart', JSON.stringify(cart))
       EventBus.$emit('cartChange') // บอก Toolbar ให้นับตัวเลขบนตะกร้าใหม่
-      alert('ใส่ตะกร้าแล้ว')
+      this.dialog = false
+      this.showSnack('ใส่ตะกร้าแล้ว')
     }
   }
 }
