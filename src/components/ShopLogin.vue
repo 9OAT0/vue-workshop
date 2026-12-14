@@ -14,10 +14,8 @@
 
 <script>
 import { EventBus } from '@/EventBus'
-import axios from 'axios'
 
 export default {
-  
   data() {
     return {
       email: '',
@@ -28,7 +26,7 @@ export default {
     async login() {
       try {
         // ส่ง email กับ password ไปให้ API ตรวจ ถ้าถูกจะได้ token กลับมา
-        const { data } = await axios.post('http://localhost:3000/api/v1/login', {
+        const { data } = await this.axios.post('http://localhost:3000/api/v1/login', {
           email: this.email,
           password: this.password
         })
