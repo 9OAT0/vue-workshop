@@ -27,6 +27,7 @@
         <v-simple-table v-else class="mt-2">
           <thead>
             <tr>
+              <th>รูป</th>
               <th>ชื่อสินค้า</th>
               <th>ราคา</th>
               <th>คงเหลือ</th>
@@ -35,6 +36,13 @@
           </thead>
           <tbody>
             <tr v-for="item in apidata" :key="item._id">
+              <!-- รูปเล็กๆ (tile = สี่เหลี่ยม ไม่ใช่วงกลม) ไม่มีรูปใช้ไอคอนแทน -->
+              <td>
+                <v-avatar tile size="48" color="grey lighten-3" class="my-1">
+                  <v-img v-if="item.image" :src="'http://localhost:3000/images/' + item.image"></v-img>
+                  <v-icon v-else color="grey">mdi-image-off</v-icon>
+                </v-avatar>
+              </td>
               <td>{{ item.name }}</td>
               <td>฿{{ item.price.toLocaleString() }}</td>
               <!-- ของหมดขึ้นตัวแดง -->
@@ -88,6 +96,13 @@
           <v-text-field v-model="postdata.price" label="ราคา (บาท)" outlined></v-text-field>
           <v-text-field v-model="postdata.stock" label="จำนวน (ชิ้น)" outlined></v-text-field>
           <v-textarea v-model="postdata.description" label="รายละเอียด" outlined rows="3"></v-textarea>
+
+          <!-- ตอนแก้: โชว์รูปเดิมไว้ให้ดู (ไม่เลือกรูปใหม่ = ใช้รูปเดิม) -->
+          <v-img v-if="postdata.image && !file" :src="'http://localhost:3000/images/' + postdata.image"
+            height="120" contain class="mb-2"></v-img>
+          <!-- เลือกไฟล์รูป: ไฟล์ที่เลือกจะอยู่ใน file -->
+          <v-file-input v-model="file" accept="image/*" label="รูปสินค้า" prepend-icon="mdi-camera" outlined
+            show-size></v-file-input>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
@@ -115,6 +130,7 @@ export default {
       orders: [],
       id: '', // ว่าง = เพิ่มใหม่, มีค่า = กำลังแก้สินค้านั้น
       postdata: { name: '', price: '', stock: '', description: '' },
+      file: null, // ไฟล์รูปที่เลือก (null = ไม่ได้เลือก)
       dialogedit: false
     }
   },
@@ -147,13 +163,26 @@ export default {
     newItem() {
       this.id = ''
       this.postdata = { name: '', price: '', stock: '', description: '' }
+      this.file = null
       this.dialogedit = true
     },
     // แก้: ใช้ { ...item } เพื่อคัดลอก ไม่งั้นพิมพ์ในฟอร์มแล้วการ์ดด้านหลังจะเปลี่ยนตามทั้งที่ยังไม่ save
     editItem(item) {
       this.id = item._id
       this.postdata = { ...item }
+      this.file = null
       this.dialogedit = true
+    },
+    // มีไฟล์รูป ต้องส่งแบบ FormData (form-data) แทน JSON ธรรมดา
+    makeForm() {
+      const form = new FormData()
+      form.append('name', this.postdata.name)
+      form.append('price', this.postdata.price)
+      form.append('stock', this.postdata.stock)
+      form.append('description', this.postdata.description || '')
+      // เลือกรูปมาค่อยแนบ (ชื่อ 'image' ต้องตรงกับ upload.single('image') ฝั่ง API)
+      if (this.file) form.append('image', this.file)
+      return form
     },
     // กด save: ตรวจค่าก่อน แล้วเลือกว่าจะเพิ่มหรือแก้
     saveSelect() {
@@ -205,7 +234,7 @@ export default {
     // POST: เพิ่มสินค้าใหม่ เสร็จแล้วปิดฟอร์มและดึงสินค้าใหม่
     async savePostdata() {
       try {
-        await this.axios.post('http://localhost:3000/api/v1/products', this.postdata, {
+        await this.axios.post('http://localhost:3000/api/v1/products', this.makeForm(), {
           headers: { Authorization: `Bearer ${this.token}` }
         })
         this.dialogedit = false
@@ -217,7 +246,7 @@ export default {
     // PUT: แก้สินค้า ต้องต่อ id ท้าย URL ให้ API รู้ว่าแก้ตัวไหน
     async savePutdata() {
       try {
-        await this.axios.put('http://localhost:3000/api/v1/products/' + this.id, this.postdata, {
+        await this.axios.put('http://localhost:3000/api/v1/products/' + this.id, this.makeForm(), {
           headers: { Authorization: `Bearer ${this.token}` }
         })
         this.dialogedit = false
