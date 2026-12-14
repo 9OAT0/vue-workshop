@@ -2,20 +2,24 @@
   <v-container>
     <h1>ตะกร้าสินค้า</h1>
 
+    <!-- ยังไม่มี token ให้ login ก่อน -->
     <shop-login v-if="!token" />
 
     <div v-if="token">
       <p v-if="cart.length === 0">ยังไม่มีสินค้าในตะกร้า</p>
 
+      <!-- v-for: วนแสดงสินค้าในตะกร้า / index คือลำดับในตะกร้า ใช้บอกว่าจะลบอันไหน -->
       <v-card v-for="(item, index) in cart" :key="item._id" class="mb-4">
         <v-card-title>{{ item.name }}</v-card-title>
         <v-card-text>
-          <p>ราคา {{ item.price }} บาท x {{ item.quantity }} ชิ้น = {{ item.price * item.quantity }} บาท</p>
-          <p v-if="item.quantity > item.stock" class="error--text">สินค้าเหลือแค่ {{ item.stock }} ชิ้น</p>
+          <div>ราคา: {{ item.price }} บาท</div>
+          <div>จำนวน: {{ item.quantity }}</div>
+          <div>รวม: {{ item.price * item.quantity }} บาท</div>
         </v-card-text>
+        <!-- ปุ่มต้องอยู่ข้างใน v-for ถึงจะรู้จัก item กับ index / กำลังสั่งซื้ออยู่จะกดไม่ได้ -->
         <v-card-actions>
-          <v-btn color="info" :disabled="ordering" @click="minusItem(item, index)">-</v-btn>
-          <v-btn color="info" :disabled="ordering" @click="plusItem(item)">+</v-btn>
+          <v-btn color="primary" :disabled="ordering" @click="minusItem(item, index)">-</v-btn>
+          <v-btn color="primary" :disabled="ordering" @click="plusItem(item)">+</v-btn>
           <v-btn color="error" :disabled="ordering" @click="removeItem(index)">ลบ</v-btn>
         </v-card-actions>
       </v-card>
@@ -38,12 +42,13 @@ export default {
   },
   data() {
     return {
-      token: localStorage.getItem('token'),
+      token: this.$cookies.get('token'),
       cart: JSON.parse(localStorage.getItem('cart')) || [],
-      ordering: false // กำลังสั่งซื้ออยู่ -> กดปุ่มซ้ำไม่ได้
+      ordering: false // true = กำลังสั่งซื้ออยู่ กันกดซ้ำแล้วได้ order ซ้ำ
     }
   },
   computed: {
+    // ยอดรวม: คำนวณใหม่ให้เองทุกครั้งที่ตะกร้าเปลี่ยน
     total() {
       let sum = 0
       for (const item of this.cart) {
@@ -52,50 +57,26 @@ export default {
       return sum
     }
   },
-  created() {
-    if (this.token) this.getData()
-  },
+  // รอฟัง event จาก ShopLogin.vue
   mounted() {
     EventBus.$on('loginSuccess', this.loginSuccess)
   },
+  // ออกจากหน้าแล้วเลิกฟัง ไม่งั้นกลับมาหน้านี้อีกจะทำงานซ้ำหลายรอบ
   beforeDestroy() {
     EventBus.$off('loginSuccess', this.loginSuccess)
   },
   methods: {
+    // login สำเร็จแล้ว: อ่าน token จาก Cookie (ฟอร์ม login จะหายไปเอง)
     loginSuccess() {
-      this.token = localStorage.getItem('token')
-      this.getData()
+      this.token = this.$cookies.get('token')
     },
-    // ดึงสินค้าล่าสุดมาอัพเดทราคากับ stock ในตะกร้า
-    async getData() {
-      try {
-        const { data } = await this.axios.get('http://localhost:3000/api/v1/products', {
-          headers: { Authorization: `Bearer ${this.token}` }
-        })
-        const newcart = []
-        for (const item of this.cart) {
-          const product = data.data.find(product => product._id === item._id)
-          // ไม่เจอ = สินค้าถูกลบไปแล้ว -> ไม่ใส่กลับเข้าตะกร้า
-          if (product) {
-            newcart.push({ _id: product._id, name: product.name, price: product.price, stock: product.stock, quantity: item.quantity })
-          }
-        }
-        this.cart = newcart
-        this.saveCart()
-      } catch (error) {
-        console.log(error)
-        alert(error.response ? error.response.data.message : 'error')
-        if (error.response && error.response.status === 401) {
-          localStorage.removeItem('token')
-          this.token = null
-        }
-      }
-    },
+    // เก็บตะกร้าลง Local Storage ต้องเรียกทุกครั้งที่ตะกร้าเปลี่ยน ไม่งั้นรีเฟรชแล้วค่าจะกลับไปเป็นอันเก่า
     saveCart() {
       localStorage.setItem('cart', JSON.stringify(this.cart))
-      EventBus.$emit('cartChange')
+      EventBus.$emit('cartChange') // บอก Toolbar ให้นับตัวเลขบนตะกร้าใหม่
     },
     plusItem(item) {
+      // ห้ามเกินจำนวนที่มีใน stock
       if (item.quantity >= item.stock) {
         alert('สินค้ามีแค่ ' + item.stock + ' ชิ้น')
         return
@@ -104,6 +85,7 @@ export default {
       this.saveCart()
     },
     minusItem(item, index) {
+      // เหลือชิ้นเดียวแล้วกดลบอีก = เอาออกจากตะกร้า
       if (item.quantity === 1) {
         this.removeItem(index)
         return
@@ -112,29 +94,32 @@ export default {
       this.saveCart()
     },
     removeItem(index) {
+      // splice(ตำแหน่ง, จำนวนที่จะลบ)
       this.cart.splice(index, 1)
       this.saveCart()
     },
-    // js-ex รับ order ทีละสินค้า -> ส่งทีละชิ้น สำเร็จแล้วค่อยเอาออกจากตะกร้า
+    // API รับ order ทีละสินค้า เลยต้องส่งทีละอันจนกว่าตะกร้าจะหมด
     async saveOrder() {
       this.ordering = true
       try {
         while (this.cart.length > 0) {
-          const item = this.cart[0]
-          const { data } = await this.axios.post(
+          const item = this.cart[0] // หยิบอันแรกมาสั่งเสมอ
+          await this.axios.post(
             'http://localhost:3000/api/v1/products/' + item._id + '/orders',
             { quantity: item.quantity },
             { headers: { Authorization: `Bearer ${this.token}` } }
           )
-          console.log(data)
-          this.removeItem(0)
+          this.removeItem(0) // สั่งสำเร็จแล้วค่อยเอาออก อันถัดไปจะเลื่อนมาเป็นอันแรก
         }
         alert('สั่งซื้อสำเร็จ')
       } catch (error) {
-        console.log(error)
-        // ชิ้นที่สั่งไม่สำเร็จยังอยู่ในตะกร้า
-        alert('สั่งซื้อ ' + this.cart[0].name + ' ไม่สำเร็จ: ' + (error.response ? error.response.data.message : 'error'))
-        this.getData()
+        // อันที่สั่งไม่สำเร็จจะหยุดตรงนี้ และยังอยู่ในตะกร้า
+        alert('สั่งซื้อ ' + this.cart[0].name + ' ไม่สำเร็จ: ' + (error.response?.data?.message || error.message))
+        // 401 = token หมดอายุ ลบทิ้งแล้วฟอร์ม login จะขึ้นมาเอง (ของในตะกร้ายังอยู่)
+        if (error.response?.status === 401) {
+          this.$cookies.remove('token')
+          this.token = null
+        }
       }
       this.ordering = false
     }

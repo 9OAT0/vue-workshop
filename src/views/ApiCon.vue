@@ -85,7 +85,7 @@ export default {
     dialogedit:false,
     email:'',
     password:'',
-    token: localStorage.getItem('token')
+    token: this.$cookies.get('token')
   }
  },
  computed :{
@@ -102,7 +102,7 @@ export default {
       const {data} = await this.axios.post('http://localhost:3000/api/v1/login', {email: this.email, password: this.password})
       console.log(data);
       this.token = data.data.token
-      localStorage.setItem('token', this.token)
+      this.$cookies.set('token', this.token, '1h')
       this.getData()
     } catch (error) {
       console.log(error)

@@ -63,11 +63,13 @@ export default {
   },
   methods: {
     getCartCount() {
+      // อ่านตะกร้าแล้วรวมจำนวนชิ้นของทุกสินค้า
       const cart = JSON.parse(localStorage.getItem('cart')) || []
-      this.cartCount = 0
+      let count = 0
       for (const item of cart) {
-        this.cartCount = this.cartCount + item.quantity
+        count = count + item.quantity
       }
+      this.cartCount = count
     }
   }
 }
