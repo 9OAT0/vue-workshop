@@ -5,14 +5,10 @@
         <v-card>
           <v-card-title>ตัดเกรด</v-card-title>
           <v-card-text>
-            <!-- ช่องกรอกคะแนน -->
             <v-text-field v-model="score" label="คะแนน (0 - 100)"></v-text-field>
             <v-btn color="primary" @click="checkGrade">ดูเกรด</v-btn>
 
-            <!-- แจ้งเตือน: แสดงเมื่อ error มีข้อความ -->
             <v-alert v-if="error" type="error" class="mt-4">{{ error }}</v-alert>
-
-            <!-- ผลลัพธ์: แสดงเมื่อ grade มีค่า -->
             <div v-if="grade" class="mt-4 text-h4">เกรด: {{ grade }}</div>
           </v-card-text>
         </v-card>
@@ -25,7 +21,7 @@
 export default {
   data() {
     return {
-      score: '', // ค่าจาก textfield (เป็นข้อความ ไม่ใช่ตัวเลข)
+      score: '',
       grade: '',
       error: ''
     }
