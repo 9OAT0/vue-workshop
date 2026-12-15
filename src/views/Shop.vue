@@ -48,6 +48,15 @@
     <v-dialog v-model="dialog" max-width="500px">
       <v-card>
         <product-detail :item="detail" />
+
+        <!-- เลือกจำนวน: ปุ่ม - ห้ามต่ำกว่า 1, ปุ่ม + ห้ามเกิน stock -->
+        <div v-if="detail.stock > 0" class="d-flex align-center px-4 pb-2">
+          <span class="mr-4">จำนวน</span>
+          <v-btn icon small outlined :disabled="qty <= 1" @click="qty = qty - 1"><v-icon>mdi-minus</v-icon></v-btn>
+          <span class="mx-4 text-h6">{{ qty }}</span>
+          <v-btn icon small outlined :disabled="qty >= detail.stock" @click="qty = qty + 1"><v-icon>mdi-plus</v-icon></v-btn>
+        </div>
+
         <v-card-actions>
           <v-btn text @click="dialog = false">ปิด</v-btn>
           <v-spacer></v-spacer>
@@ -82,6 +91,7 @@ export default {
       loaded: false, // โหลดสินค้าเสร็จแล้วหรือยัง
       search: '', // คำที่พิมพ์ในช่องค้นหา
       detail: {}, // สินค้าที่กดดูรายละเอียด
+      qty: 1, // จำนวนที่เลือกใน dialog
       dialog: false,
       snackbar: false,
       snackText: ''
@@ -131,6 +141,7 @@ export default {
     // เก็บสินค้าที่กดไว้ใน detail (ส่งต่อให้ ProductDetail.vue ผ่าน props) แล้วเปิด dialog
     showDetail(item) {
       this.detail = item
+      this.qty = 1 // เปิดใหม่ทุกครั้งเริ่มที่ 1 ชิ้น
       this.dialog = true
     },
     // แสดงแถบแจ้งเตือนด้านล่าง
@@ -146,15 +157,15 @@ export default {
       const found = cart.find(product => product._id === item._id)
 
       if (found) {
-        // มีแล้ว: ห้ามเกิน stock แล้วค่อยบวกจำนวน
-        if (found.quantity >= item.stock) {
-          this.showSnack('สินค้ามีแค่ ' + item.stock + ' ชิ้น')
+        // มีแล้ว: ของในตะกร้า + ที่เลือกเพิ่ม ต้องไม่เกิน stock แล้วค่อยบวกจำนวน
+        if (found.quantity + this.qty > item.stock) {
+          this.showSnack('สินค้ามีแค่ ' + item.stock + ' ชิ้น (ในตะกร้ามีแล้ว ' + found.quantity + ' ชิ้น)')
           return
         }
-        found.quantity = found.quantity + 1
+        found.quantity = found.quantity + this.qty
       } else {
-        // ยังไม่มี: เพิ่มเข้าไปใหม่ เริ่มที่ 1 ชิ้น (เก็บรูปไว้ด้วย หน้าตะกร้าจะได้แสดงรูป)
-        cart.push({ _id: item._id, name: item.name, price: item.price, stock: item.stock, image: item.image, quantity: 1 })
+        // ยังไม่มี: เพิ่มเข้าไปใหม่ตามจำนวนที่เลือก (เก็บรูปไว้ด้วย หน้าตะกร้าจะได้แสดงรูป)
+        cart.push({ _id: item._id, name: item.name, price: item.price, stock: item.stock, image: item.image, quantity: this.qty })
       }
 
       // แปลง array เป็นข้อความแล้วเก็บกลับ
