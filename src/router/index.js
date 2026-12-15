@@ -42,6 +42,11 @@ const routes = [
         component: () => import('../views/Manage.vue')
       },
       {
+        path: 'approve',
+        name: 'approve',
+        component: () => import('../views/Approve.vue')
+      },
+      {
         path: 'about',
         name: 'about',
         component: () => import('../views/AboutView.vue')

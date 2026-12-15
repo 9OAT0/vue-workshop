@@ -68,7 +68,8 @@ export default {
         { title: 'About', to: '/about', icon: 'mdi-account' },
         { title: 'Grade', to: '/grade', icon: 'mdi-school' },
         { title: 'Shop', to: '/shop', icon: 'mdi-store' },
-        { title: 'Manage', to: '/manage', icon: 'mdi-cog' }
+        { title: 'Manage', to: '/manage', icon: 'mdi-cog' },
+        { title: 'Approve', to: '/approve', icon: 'mdi-account-check' }
       ]
     }
   },
