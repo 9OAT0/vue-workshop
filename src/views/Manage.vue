@@ -63,20 +63,23 @@
         <v-simple-table v-else>
           <thead>
             <tr>
+              <th>เวลา</th>
               <th>สินค้า</th>
-              <th>ราคา</th>
-              <th>จำนวน</th>
               <th>รวม</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="item in orders" :key="item._id">
-              <!-- สินค้าที่ถูกลบไปแล้ว product จะเป็น null ถ้าไม่เช็คก่อนหน้าจะพัง -->
-              <td v-if="item.product">{{ item.product.name }}</td>
-              <td v-else class="grey--text">(สินค้าถูกลบแล้ว)</td>
-              <td>฿{{ item.price.toLocaleString() }}</td>
-              <td>{{ item.quantity }}</td>
+              <!-- createdAt = เวลาที่สั่ง (API ส่งมาเป็นข้อความ ต้องแปลงเป็น Date ก่อนค่อยจัดรูปแบบแบบไทย) -->
+              <td class="text-no-wrap">{{ new Date(item.createdAt).toLocaleString('th-TH') }}</td>
+              <!-- 1 Order มีหลายสินค้า: วนแสดงทีละบรรทัด (ชื่อกับราคาเก็บไว้ใน Order แล้ว ลบสินค้าทีหลังก็ยังแสดงได้) -->
+              <td class="py-2">
+                <div v-for="line in item.items" :key="line.product">
+                  {{ line.name }} x {{ line.quantity }}
+                  <span class="grey--text">(฿{{ (line.price * line.quantity).toLocaleString() }})</span>
+                </div>
+              </td>
               <td class="deep-orange--text">฿{{ item.total.toLocaleString() }}</td>
               <td class="text-right">
                 <v-btn icon color="error" @click="deleteOrder(item)"><v-icon>mdi-delete</v-icon></v-btn>

@@ -143,23 +143,29 @@ export default {
       this.cart.splice(index, 1)
       this.saveCart()
     },
-    // API รับ order ทีละสินค้า เลยต้องส่งทีละอันจนกว่าตะกร้าจะหมด
+    // ส่งทั้งตะกร้าไปครั้งเดียว ได้ 1 Order ที่มีหลายสินค้า
     async saveOrder() {
       this.ordering = true
+
+      // แปลงตะกร้าให้เป็นรูปแบบที่ API ต้องการ: [{ product: id, quantity }]
+      const items = []
+      for (const item of this.cart) {
+        items.push({ product: item._id, quantity: item.quantity })
+      }
+
       try {
-        while (this.cart.length > 0) {
-          const item = this.cart[0] // หยิบอันแรกมาสั่งเสมอ
-          await this.axios.post(
-            'http://localhost:3000/api/v1/products/' + item._id + '/orders',
-            { quantity: item.quantity },
-            { headers: { Authorization: `Bearer ${this.token}` } }
-          )
-          this.removeItem(0) // สั่งสำเร็จแล้วค่อยเอาออก อันถัดไปจะเลื่อนมาเป็นอันแรก
-        }
+        await this.axios.post(
+          'http://localhost:3000/api/v1/orders',
+          { items: items },
+          { headers: { Authorization: `Bearer ${this.token}` } }
+        )
+        // สำเร็จ: ล้างตะกร้า
+        this.cart = []
+        this.saveCart()
         this.showSnack('สั่งซื้อสำเร็จ')
       } catch (error) {
-        // อันที่สั่งไม่สำเร็จจะหยุดตรงนี้ และยังอยู่ในตะกร้า
-        alert('สั่งซื้อ ' + this.cart[0].name + ' ไม่สำเร็จ: ' + (error.response?.data?.message || error.message))
+        // ไม่สำเร็จ: API จะไม่ตัด stock เลยสักชิ้น ของในตะกร้ายังอยู่ครบ
+        alert('สั่งซื้อไม่สำเร็จ: ' + (error.response?.data?.message || error.message))
         // 401 = token หมดอายุ ลบทิ้งแล้วฟอร์ม login จะขึ้นมาเอง (ของในตะกร้ายังอยู่)
         if (error.response?.status === 401) {
           this.$cookies.remove('token')
